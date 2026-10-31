@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
@@ -11,6 +12,10 @@ export default tseslint.config(
        значень. */
     tseslint.configs.recommendedTypeChecked,
     tseslint.configs.stylisticTypeChecked,
+    /* Правила хуків: виклик лише на верхньому рівні компонента і повний
+       список залежностей у useEffect. Порушення першого ламає порядок
+       стану між рендерами, другого — дає застарілі значення. */
+    reactHooks.configs.flat['recommended-latest'],
     {
         languageOptions: {
             globals: globals.browser,
