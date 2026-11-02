@@ -47,14 +47,27 @@ function toCommit(payload: GitHubCommitPayload): Commit {
     };
 }
 
-export async function fetchCommits(): Promise<Commit[]> {
+/* signal дозволяє скасувати запит, якщо сторінку залишили раніше, ніж
+   прийшла відповідь: інакше результат записався б у стан компонента,
+   якого вже немає на екрані. */
+export async function fetchCommits(signal?: AbortSignal): Promise<Commit[]> {
     let response: Response;
 
     try {
-        response = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' } });
-    } catch {
+        response = await fetch(API_URL, {
+            headers: { Accept: 'application/vnd.github+json' },
+            signal: signal ?? null
+        });
+    } catch (error) {
+        /* Скасування — не збій: його обробляє той, хто скасував. */
+        if (signal?.aborted === true) {
+            throw error;
+        }
+
         /* Сюди потрапляє тільки збій мережі: fetch не вважає код 404 або 500 помилкою. */
-        throw new Error('Не вдалося звʼязатися з GitHub. Перевірте підключення до мережі.');
+        throw new Error('Не вдалося звʼязатися з GitHub. Перевірте підключення до мережі.', {
+            cause: error
+        });
     }
 
     if (!response.ok) {
