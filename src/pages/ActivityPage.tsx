@@ -1,11 +1,36 @@
+import { useState } from 'react';
+import { CommitFilters } from '../components/commits/CommitFilters.js';
 import { CommitList } from '../components/commits/CommitList.js';
+import { CommitModal } from '../components/commits/CommitModal.js';
 import { LinksPanel } from '../components/layout/LinksPanel.js';
 import { Page } from '../components/layout/Page.js';
 import { Panel } from '../components/layout/Panel.js';
 import { useCommits } from '../hooks/useCommits.js';
+import type { Commit, CommitFilter } from '../types/commit.js';
+import { ALL_COMMITS } from '../types/commit.js';
 
+/* Стан піднято на рівень сторінки: обраний фільтр потрібен і кнопкам
+   фільтра, і списку, а обраний коміт — і картці, і модальному вікну.
+   Дочірні компоненти лише показують значення й повідомляють про дії. */
 export function ActivityPage() {
     const { state, reload } = useCommits();
+    const [activeFilter, setActiveFilter] = useState<CommitFilter>(ALL_COMMITS);
+    const [selected, setSelected] = useState<Commit | null>(null);
+
+    /* Набір фільтрів і видимий список обчислюються з даних під час рендеру,
+       а не зберігаються окремим станом: так вони не можуть розійтися
+       з самим списком. Кнопки будуються лише для типів, що є в даних. */
+    const commits = state.status === 'ready' ? state.commits : [];
+    const filters: CommitFilter[] = [ALL_COMMITS, ...new Set(commits.map((commit) => commit.type))];
+    const visible =
+        activeFilter === ALL_COMMITS
+            ? commits
+            : commits.filter((commit) => commit.type === activeFilter);
+
+    function retry(): void {
+        setActiveFilter(ALL_COMMITS);
+        reload();
+    }
 
     return (
         <Page
@@ -37,13 +62,29 @@ export function ActivityPage() {
             {state.status === 'error' && (
                 <p className="state state--error">
                     <span>{state.message}</span>
-                    <button className="button" type="button" onClick={reload}>
+                    <button className="button" type="button" onClick={retry}>
                         Спробувати ще раз
                     </button>
                 </p>
             )}
 
-            {state.status === 'ready' && <CommitList commits={state.commits} />}
+            {state.status === 'ready' && (
+                <>
+                    <CommitFilters
+                        filters={filters}
+                        active={activeFilter}
+                        onSelect={setActiveFilter}
+                    />
+                    <CommitList commits={visible} onOpen={setSelected} />
+                </>
+            )}
+
+            <CommitModal
+                commit={selected}
+                onClose={() => {
+                    setSelected(null);
+                }}
+            />
         </Page>
     );
 }

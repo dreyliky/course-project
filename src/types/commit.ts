@@ -68,3 +68,8 @@ export function isGitHubCommitPayload(value: unknown): value is GitHubCommitPayl
         typeof candidate.commit.message === 'string'
     );
 }
+
+/** Значення фільтра: конкретний тип або всі коміти разом. */
+export const ALL_COMMITS = 'all';
+
+export type CommitFilter = typeof ALL_COMMITS | CommitType;
