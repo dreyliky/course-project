@@ -320,13 +320,31 @@ section {
     color: var(--color-error);
 }
 
-/* Поле підсвічується лише після того, як користувач його заповнював */
-.field :user-invalid {
+/* Поле підсвічується, коли компонент форми позначив його помилковим:
+   це стається лише після того, як користувач із поля пішов. */
+.field [aria-invalid="true"] {
     border-color: var(--color-error);
+}
+
+/* Помилка відрізняється від підказки не лише кольором, а й окремим
+   рядком тексту, повʼязаним із полем через aria-describedby. */
+.field__error {
+    display: block;
+    margin-top: var(--space-xs);
+    color: var(--color-error);
+    font-size: var(--font-size-sm);
+}
+
+.form__success {
+    margin: 0 0 var(--space-lg);
+    padding: var(--space-md);
+    border: var(--border-width) solid var(--color-accent);
+    border-radius: var(--radius-sm);
 }
 
 .field--checkbox {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-sm);
 }
@@ -337,6 +355,10 @@ section {
 
 .field--checkbox label {
     margin-bottom: 0;
+}
+
+.field--checkbox .field__error {
+    flex-basis: 100%;
 }
 
 /* Перемикач теми */
