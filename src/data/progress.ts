@@ -14,5 +14,5 @@ export const STAGES: readonly Stage[] = [
     { id: 'design-system', title: 'Адаптивність і дизайн-система', done: true },
     { id: 'dom', title: 'JavaScript і DOM', done: true },
     { id: 'typescript', title: 'TypeScript і Vite', done: true },
-    { id: 'react', title: 'Компонентний інтерфейс на React', done: false }
+    { id: 'react', title: 'Компонентний інтерфейс на React', done: true }
 ];
