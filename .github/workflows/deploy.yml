@@ -46,6 +46,13 @@ jobs:
       - name: Зібрати проєкт
         run: npm run build
 
+      # Сторінки існують лише в маршрутизаторі, файлів /about чи /contact
+      # немає. На невідому адресу GitHub Pages віддає 404.html, тож копія
+      # index.html завантажує застосунок, і маршрутизатор показує потрібну
+      # сторінку за адресою.
+      - name: Віддавати застосунок на прямі посилання
+        run: cp dist/index.html dist/404.html
+
       - name: Передати зібрані файли
         uses: actions/upload-pages-artifact@v3
         with:
