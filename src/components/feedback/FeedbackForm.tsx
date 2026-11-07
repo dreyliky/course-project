@@ -1,8 +1,13 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import type { FeedbackField, FeedbackValues } from '../../types/feedback.js';
-import { FEEDBACK_TOPICS, isFeedbackTopic } from '../../types/feedback.js';
-import { MESSAGE_LENGTH, NAME_LENGTH, validateFeedback } from '../../utils/validateFeedback.js';
+import {
+    EMAIL_MAX_LENGTH,
+    FEEDBACK_TOPICS,
+    MESSAGE_LENGTH,
+    NAME_LENGTH
+} from '../../../shared/feedback.js';
+import { validateFeedback } from '../../utils/validateFeedback.js';
 import { fieldAria, FormField } from './FormField.js';
 
 const EMPTY: FeedbackValues = {
@@ -126,7 +131,7 @@ export function FeedbackForm() {
                             type="email"
                             autoComplete="email"
                             required
-                            maxLength={254}
+                            maxLength={EMAIL_MAX_LENGTH}
                             {...bindText('email')}
                         />
                     </FormField>
@@ -152,8 +157,7 @@ export function FeedbackForm() {
                         required
                         value={values.topic}
                         onChange={(event) => {
-                            const { value } = event.target;
-                            update('topic', isFeedbackTopic(value) ? value : '');
+                            update('topic', event.target.value);
                         }}
                         onBlur={() => {
                             touch('topic');

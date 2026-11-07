@@ -1,0 +1,100 @@
+/* Повідомлення зворотного звʼязку: типи й правила перевірки.
+
+   Код спільний для клієнта й сервера. Форма перевіряє поля, щоб людина
+   одразу побачила помилку, а сервер — тому, що запит можна надіслати й
+   в обхід форми. Правила записані один раз, тож перевірки не можуть
+   розійтися. Тут немає нічого, що залежало б від браузера чи Node.js. */
+
+export const FEEDBACK_TOPICS = [
+    { value: 'question', label: 'Запитання щодо проєкту' },
+    { value: 'issue', label: 'Повідомити про помилку' },
+    { value: 'offer', label: 'Пропозиція' },
+    { value: 'other', label: 'Інше' }
+] as const;
+
+export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number]['value'];
+
+export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
+    return FEEDBACK_TOPICS.some((topic) => topic.value === value);
+}
+
+/** Поля, які заповнює автор повідомлення. */
+export interface FeedbackInput {
+    readonly name: string;
+    readonly email: string;
+    /** Необовʼязковий; порожній рядок — телефон не вказано. */
+    readonly phone: string;
+    /** Порожній рядок — тему ще не обрано. */
+    readonly topic: string;
+    readonly message: string;
+}
+
+export type FeedbackInputField = keyof FeedbackInput;
+
+export const FEEDBACK_INPUT_FIELDS: readonly FeedbackInputField[] = [
+    'name',
+    'email',
+    'phone',
+    'topic',
+    'message'
+];
+
+/** Текст помилки для кожного поля, що не пройшло перевірку. */
+export type FeedbackInputErrors = Partial<Record<FeedbackInputField, string>>;
+
+export const NAME_LENGTH = { min: 2, max: 60 } as const;
+export const MESSAGE_LENGTH = { min: 10, max: 500 } as const;
+export const EMAIL_MAX_LENGTH = 254;
+
+/* Свідомо простий шаблон: повну адресу перевіряє лише лист із
+   підтвердженням, тут досить відсіяти очевидні помилки набору. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?[0-9 -]{10,17}$/;
+
+/** Ті самі значення без пробілів на краях — у такому вигляді їх зберігають. */
+export function trimFeedbackInput(input: FeedbackInput): FeedbackInput {
+    return {
+        name: input.name.trim(),
+        email: input.email.trim(),
+        phone: input.phone.trim(),
+        topic: input.topic.trim(),
+        message: input.message.trim()
+    };
+}
+
+/* Чиста функція: отримує значення, повертає помилки й нічого не змінює.
+   Верхні межі довжини перевіряються теж: у формі їх тримає атрибут
+   maxLength, але запит в обхід форми цього атрибута не має. */
+export function validateFeedbackInput(input: FeedbackInput): FeedbackInputErrors {
+    const errors: FeedbackInputErrors = {};
+    const { name, email, phone, topic, message } = trimFeedbackInput(input);
+
+    if (name.length < NAME_LENGTH.min) {
+        errors.name = `Імʼя має містити щонайменше ${String(NAME_LENGTH.min)} символи.`;
+    } else if (name.length > NAME_LENGTH.max) {
+        errors.name = `Імʼя має містити не більше ${String(NAME_LENGTH.max)} символів.`;
+    }
+
+    if (email === '') {
+        errors.email = 'Вкажіть електронну пошту.';
+    } else if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(email)) {
+        errors.email = 'Адреса має вигляд name@example.com.';
+    }
+
+    /* Телефон необовʼязковий: перевіряється лише тоді, коли його ввели. */
+    if (phone !== '' && !PHONE_PATTERN.test(phone)) {
+        errors.phone = 'Телефон — від 10 до 17 цифр, пробілів чи дефісів, можна з + на початку.';
+    }
+
+    if (!isFeedbackTopic(topic)) {
+        errors.topic = 'Оберіть тему зі списку.';
+    }
+
+    if (message.length < MESSAGE_LENGTH.min) {
+        errors.message = `Повідомлення має містити щонайменше ${String(MESSAGE_LENGTH.min)} символів.`;
+    } else if (message.length > MESSAGE_LENGTH.max) {
+        errors.message = `Повідомлення має містити не більше ${String(MESSAGE_LENGTH.max)} символів.`;
+    }
+
+    return errors;
+}
