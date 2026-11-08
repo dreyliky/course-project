@@ -25,6 +25,12 @@ export default tseslint.config(
             }
         }
     },
+    /* Сервер виконується в Node.js: там інший набір глобальних змінних,
+       ніж у браузері. */
+    {
+        files: ['server/**/*.ts'],
+        languageOptions: { globals: globals.node }
+    },
     /* Конфігураційні файли на JavaScript не входять у tsconfig, тому
        правила, що спираються на типи, до них не застосовуються. */
     {
