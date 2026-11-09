@@ -98,3 +98,25 @@ export function validateFeedbackInput(input: FeedbackInput): FeedbackInputErrors
 
     return errors;
 }
+
+/* Повідомлення в тому вигляді, в якому його зберігає й віддає API. */
+
+export const FEEDBACK_STATUSES = ['new', 'in-progress', 'resolved'] as const;
+
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+export function isFeedbackStatus(value: unknown): value is FeedbackStatus {
+    return (FEEDBACK_STATUSES as readonly unknown[]).includes(value);
+}
+
+/** Усе, що можна змінити запитом: поля автора й стан опрацювання. */
+export interface FeedbackData extends FeedbackInput {
+    readonly status: FeedbackStatus;
+}
+
+export interface Feedback extends FeedbackData {
+    readonly id: string;
+    /** Дата створення у форматі ISO 8601. */
+    readonly createdAt: string;
+    readonly updatedAt: string;
+}
