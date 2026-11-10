@@ -1,7 +1,7 @@
 /* Маршрути ресурсу /api/feedback.
 
    | Метод  | Шлях              | Успіх | Що робить                      |
-   | GET    | /api/feedback     | 200   | список повідомлень             |
+   | GET    | /api/feedback     | 200   | список, фільтр ?status ?topic  |
    | POST   | /api/feedback     | 201   | створює повідомлення           |
    | GET    | /api/feedback/:id | 200   | одне повідомлення              |
    | PUT    | /api/feedback/:id | 200   | замінює всі змінювані поля     |
@@ -10,52 +10,63 @@
 
 import type { Response } from 'express';
 import { Router } from 'express';
-import type { FeedbackData, FeedbackInput } from '../../../shared/feedback.js';
-import { FEEDBACK_INPUT_FIELDS, isFeedbackStatus } from '../../../shared/feedback.js';
 import type { FeedbackStore } from '../storage/feedbackStore.js';
+import type { Details } from '../validation/feedback.js';
+import { parseCreate, parseListQuery, parseReplace, parseUpdate } from '../validation/feedback.js';
 
-function sendError(response: Response, status: number, code: string, message: string): void {
-    response.status(status).json({ error: { code, message } });
+interface ErrorBody {
+    readonly status: number;
+    readonly code: string;
+    readonly message: string;
+    readonly details?: Details;
+}
+
+function sendError(response: Response, { status, code, message, details }: ErrorBody): void {
+    response.status(status).json({ error: { code, message, ...(details && { details }) } });
 }
 
 function sendNotFound(response: Response): void {
-    sendError(response, 404, 'NOT_FOUND', 'Повідомлення з таким ідентифікатором не існує.');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/* Поки що перевіряється лише форма тіла: усі поля є і всі вони рядки. */
-function isFeedbackInput(body: unknown): body is FeedbackInput {
-    return (
-        isRecord(body) && FEEDBACK_INPUT_FIELDS.every((field) => typeof body[field] === 'string')
-    );
-}
-
-function isFeedbackData(body: unknown): body is FeedbackData {
-    return isRecord(body) && isFeedbackStatus(body.status) && isFeedbackInput(body);
+    sendError(response, {
+        status: 404,
+        code: 'NOT_FOUND',
+        message: 'Повідомлення з таким ідентифікатором не існує.'
+    });
 }
 
 export function createFeedbackRouter(store: FeedbackStore): Router {
     const router = Router();
 
-    router.get('/', (_request, response) => {
-        const items = store.list();
+    router.get('/', (request, response) => {
+        const filter = parseListQuery(request.query);
+
+        if (!filter.ok) {
+            sendError(response, filter);
+
+            return;
+        }
+
+        const { status, topic } = filter.value;
+        const items = store
+            .list()
+            .filter(
+                (record) =>
+                    (status === undefined || record.status === status) &&
+                    (topic === undefined || record.topic === topic)
+            );
 
         response.json({ items, total: items.length });
     });
 
     router.post('/', (request, response) => {
-        const body: unknown = request.body;
+        const input = parseCreate(request.body);
 
-        if (!isFeedbackInput(body)) {
-            sendError(response, 400, 'INVALID_BODY', 'Тіло запиту не є повідомленням.');
+        if (!input.ok) {
+            sendError(response, input);
 
             return;
         }
 
-        const record = store.create(body);
+        const record = store.create(input.value);
 
         /* 201 і адреса нового ресурсу в Location: клієнт знає, де його
            шукати, не будуючи адресу сам. */
@@ -74,24 +85,24 @@ export function createFeedbackRouter(store: FeedbackStore): Router {
         response.json(record);
     });
 
+    /* Спершу перевіряється, чи існує запис, а тоді — дані: на неіснуючий
+       ресурс відповідь 404 незалежно від того, що надіслали. */
     router.put('/:id', (request, response) => {
-        const body: unknown = request.body;
-
-        if (!isFeedbackData(body)) {
-            sendError(response, 400, 'INVALID_BODY', 'Тіло запиту не є повідомленням.');
-
-            return;
-        }
-
-        const record = store.update(request.params.id, body);
-
-        if (record === undefined) {
+        if (store.get(request.params.id) === undefined) {
             sendNotFound(response);
 
             return;
         }
 
-        response.json(record);
+        const data = parseReplace(request.body);
+
+        if (!data.ok) {
+            sendError(response, data);
+
+            return;
+        }
+
+        response.json(store.update(request.params.id, data.value));
     });
 
     router.patch('/:id', (request, response) => {
@@ -103,18 +114,15 @@ export function createFeedbackRouter(store: FeedbackStore): Router {
             return;
         }
 
-        /* Передані поля накладаються на поточні, і перевіряється вже
-           результат — так само, як для PUT. */
-        const body: unknown = request.body;
-        const merged: unknown = isRecord(body) ? { ...current, ...body } : body;
+        const data = parseUpdate(request.body, current);
 
-        if (!isFeedbackData(merged)) {
-            sendError(response, 400, 'INVALID_BODY', 'Тіло запиту не є повідомленням.');
+        if (!data.ok) {
+            sendError(response, data);
 
             return;
         }
 
-        response.json(store.update(current.id, merged));
+        response.json(store.update(current.id, data.value));
     });
 
     router.delete('/:id', (request, response) => {
