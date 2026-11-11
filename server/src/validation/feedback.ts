@@ -23,8 +23,8 @@ import {
     trimFeedbackInput,
     validateFeedbackInput
 } from '../../../shared/feedback.js';
-
-export type Details = Record<string, string>;
+import type { Details } from '../errors.js';
+import { HttpError } from '../errors.js';
 
 export type Validation<T> =
     | { readonly ok: true; readonly value: T }
@@ -35,6 +35,17 @@ export type Validation<T> =
           readonly message: string;
           readonly details?: Details;
       };
+
+/* Функції перевірки лише повертають результат і нічого не кидають: їх
+   зручно перевіряти окремо. Маршрут розгортає результат цією функцією,
+   і невдача стає HttpError, який обробить спільний обробник помилок. */
+export function unwrap<T>(result: Validation<T>): T {
+    if (result.ok) {
+        return result.value;
+    }
+
+    throw new HttpError(result.status, result.code, result.message, result.details);
+}
 
 const ALLOWED_FIELDS: readonly string[] = [...FEEDBACK_INPUT_FIELDS, 'status'];
 const STATUS_HINT = `Стан — один із: ${FEEDBACK_STATUSES.join(', ')}.`;

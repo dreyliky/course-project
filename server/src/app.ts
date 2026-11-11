@@ -6,6 +6,9 @@
 import express from 'express';
 import type { Config } from './config.js';
 import { cors } from './middleware/cors.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { notFound } from './middleware/notFound.js';
+import { requireJson } from './middleware/requireJson.js';
 import { createFeedbackRouter } from './routes/feedback.js';
 import type { FeedbackStore } from './storage/feedbackStore.js';
 import { createFeedbackStore } from './storage/feedbackStore.js';
@@ -24,7 +27,10 @@ export function createApp(
     /* Заголовок X-Powered-By лише підказує, на чому зроблено сервер. */
     app.disable('x-powered-by');
 
+    /* Порядок має значення: middleware виконуються в тому порядку, в
+       якому їх додано. */
     app.use(cors(config.corsOrigin));
+    app.use(requireJson);
     app.use(express.json({ limit: BODY_LIMIT }));
 
     app.get('/api/health', (_request, response) => {
@@ -32,6 +38,11 @@ export function createApp(
     });
 
     app.use('/api/feedback', createFeedbackRouter(store));
+
+    /* Після всіх маршрутів: спершу «маршруту немає», потім обробник, який
+       перетворює будь-яку помилку на відповідь спільного формату. */
+    app.use(notFound);
+    app.use(errorHandler(config.isProduction));
 
     return app;
 }

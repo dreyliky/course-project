@@ -6,135 +6,90 @@
    | GET    | /api/feedback/:id | 200   | одне повідомлення              |
    | PUT    | /api/feedback/:id | 200   | замінює всі змінювані поля     |
    | PATCH  | /api/feedback/:id | 200   | змінює лише передані поля      |
-   | DELETE | /api/feedback/:id | 204   | видаляє повідомлення           | */
+   | DELETE | /api/feedback/:id | 204   | видаляє повідомлення           |
 
-import type { Response } from 'express';
+   Помилки маршрути не надсилають самі, а кидають: формат відповіді
+   визначає обробник помилок. */
+
 import { Router } from 'express';
+import type { Feedback } from '../../../shared/feedback.js';
+import { HttpError } from '../errors.js';
+import { methodNotAllowed } from '../middleware/methodNotAllowed.js';
 import type { FeedbackStore } from '../storage/feedbackStore.js';
-import type { Details } from '../validation/feedback.js';
-import { parseCreate, parseListQuery, parseReplace, parseUpdate } from '../validation/feedback.js';
+import {
+    parseCreate,
+    parseListQuery,
+    parseReplace,
+    parseUpdate,
+    unwrap
+} from '../validation/feedback.js';
 
-interface ErrorBody {
-    readonly status: number;
-    readonly code: string;
-    readonly message: string;
-    readonly details?: Details;
-}
-
-function sendError(response: Response, { status, code, message, details }: ErrorBody): void {
-    response.status(status).json({ error: { code, message, ...(details && { details }) } });
-}
-
-function sendNotFound(response: Response): void {
-    sendError(response, {
-        status: 404,
-        code: 'NOT_FOUND',
-        message: 'Повідомлення з таким ідентифікатором не існує.'
-    });
+function notFound(): HttpError {
+    return new HttpError(404, 'NOT_FOUND', 'Повідомлення з таким ідентифікатором не існує.');
 }
 
 export function createFeedbackRouter(store: FeedbackStore): Router {
     const router = Router();
 
-    router.get('/', (request, response) => {
-        const filter = parseListQuery(request.query);
-
-        if (!filter.ok) {
-            sendError(response, filter);
-
-            return;
-        }
-
-        const { status, topic } = filter.value;
-        const items = store
-            .list()
-            .filter(
-                (record) =>
-                    (status === undefined || record.status === status) &&
-                    (topic === undefined || record.topic === topic)
-            );
-
-        response.json({ items, total: items.length });
-    });
-
-    router.post('/', (request, response) => {
-        const input = parseCreate(request.body);
-
-        if (!input.ok) {
-            sendError(response, input);
-
-            return;
-        }
-
-        const record = store.create(input.value);
-
-        /* 201 і адреса нового ресурсу в Location: клієнт знає, де його
-           шукати, не будуючи адресу сам. */
-        response.status(201).location(`${request.baseUrl}/${record.id}`).json(record);
-    });
-
-    router.get('/:id', (request, response) => {
-        const record = store.get(request.params.id);
+    function requireRecord(id: string): Feedback {
+        const record = store.get(id);
 
         if (record === undefined) {
-            sendNotFound(response);
-
-            return;
+            throw notFound();
         }
 
-        response.json(record);
-    });
+        return record;
+    }
+
+    router
+        .route('/')
+        .get((request, response) => {
+            const { status, topic } = unwrap(parseListQuery(request.query));
+            const items = store
+                .list()
+                .filter(
+                    (record) =>
+                        (status === undefined || record.status === status) &&
+                        (topic === undefined || record.topic === topic)
+                );
+
+            response.json({ items, total: items.length });
+        })
+        .post((request, response) => {
+            const record = store.create(unwrap(parseCreate(request.body)));
+
+            /* 201 і адреса нового ресурсу в Location: клієнт знає, де його
+               шукати, не будуючи адресу сам. */
+            response.status(201).location(`${request.baseUrl}/${record.id}`).json(record);
+        })
+        .all(methodNotAllowed(['GET', 'POST']));
 
     /* Спершу перевіряється, чи існує запис, а тоді — дані: на неіснуючий
        ресурс відповідь 404 незалежно від того, що надіслали. */
-    router.put('/:id', (request, response) => {
-        if (store.get(request.params.id) === undefined) {
-            sendNotFound(response);
+    router
+        .route('/:id')
+        .get((request, response) => {
+            response.json(requireRecord(request.params.id));
+        })
+        .put((request, response) => {
+            const current = requireRecord(request.params.id);
 
-            return;
-        }
+            response.json(store.update(current.id, unwrap(parseReplace(request.body))));
+        })
+        .patch((request, response) => {
+            const current = requireRecord(request.params.id);
 
-        const data = parseReplace(request.body);
+            response.json(store.update(current.id, unwrap(parseUpdate(request.body, current))));
+        })
+        .delete((request, response) => {
+            if (!store.remove(request.params.id)) {
+                throw notFound();
+            }
 
-        if (!data.ok) {
-            sendError(response, data);
-
-            return;
-        }
-
-        response.json(store.update(request.params.id, data.value));
-    });
-
-    router.patch('/:id', (request, response) => {
-        const current = store.get(request.params.id);
-
-        if (current === undefined) {
-            sendNotFound(response);
-
-            return;
-        }
-
-        const data = parseUpdate(request.body, current);
-
-        if (!data.ok) {
-            sendError(response, data);
-
-            return;
-        }
-
-        response.json(store.update(current.id, data.value));
-    });
-
-    router.delete('/:id', (request, response) => {
-        if (!store.remove(request.params.id)) {
-            sendNotFound(response);
-
-            return;
-        }
-
-        /* 204: видалено, а повертати більше нічого. */
-        response.sendStatus(204);
-    });
+            /* 204: видалено, а повертати більше нічого. */
+            response.sendStatus(204);
+        })
+        .all(methodNotAllowed(['GET', 'PUT', 'PATCH', 'DELETE']));
 
     return router;
 }
