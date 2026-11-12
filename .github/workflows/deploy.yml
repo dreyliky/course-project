@@ -43,6 +43,9 @@ jobs:
       - name: Перевірити форматування
         run: npm run format:check
 
+      - name: Перевірити API тестами
+        run: npm test
+
       - name: Зібрати проєкт
         run: npm run build
 

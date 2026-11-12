@@ -31,6 +31,22 @@ export default tseslint.config(
         files: ['server/**/*.ts'],
         languageOptions: { globals: globals.node }
     },
+    /* test і describe з node:test повертають проміс, але чекати на нього
+       не треба: за ним стежить сам виконавець тестів. Правило лишається
+       ввімкненим для всього іншого. */
+    {
+        files: ['server/tests/**/*.ts'],
+        rules: {
+            '@typescript-eslint/no-floating-promises': [
+                'error',
+                {
+                    allowForKnownSafeCalls: [
+                        { from: 'package', package: 'node:test', name: ['test', 'describe'] }
+                    ]
+                }
+            ]
+        }
+    },
     /* Конфігураційні файли на JavaScript не входять у tsconfig, тому
        правила, що спираються на типи, до них не застосовуються. */
     {
