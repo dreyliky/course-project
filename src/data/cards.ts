@@ -88,6 +88,8 @@ export const TECHNOLOGIES: readonly string[] = [
     'Vite',
     'React',
     'React Router',
+    'Node.js',
+    'Express',
     'Git та GitHub',
     'GitHub Actions'
 ];

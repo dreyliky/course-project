@@ -1,0 +1,107 @@
+# Колекція запитів до API зворотного звʼязку.
+#
+# Файл розрахований на розширення REST Client для VS Code: над кожним
+# запитом зʼявляється кнопка «Send Request». Перед запуском підніміть
+# сервер: npm run server:dev.
+#
+# Запити йдуть по порядку: спершу створюється повідомлення, далі його
+# ідентифікатор із відповіді підставляється в наступні запити через
+# {{create.response.body.id}}. Це синтаксис REST Client; в інших клієнтах
+# ідентифікатор можна вставити вручну.
+
+@baseUrl = http://localhost:3000/api
+@id = {{create.response.body.id}}
+
+### Стан сервера — 200
+GET {{baseUrl}}/health
+
+### Створити повідомлення — 201 і заголовок Location
+# @name create
+POST {{baseUrl}}/feedback
+Content-Type: application/json
+
+{
+    "name": "Ірина",
+    "email": "iryna@example.com",
+    "phone": "+380 44 123 4567",
+    "topic": "question",
+    "message": "Чи буде темна тема на мобільному?"
+}
+
+### Список усіх повідомлень — 200
+GET {{baseUrl}}/feedback
+
+### Список із фільтром за темою й станом — 200
+GET {{baseUrl}}/feedback?topic=question&status=new
+
+### Одне повідомлення — 200
+GET {{baseUrl}}/feedback/{{id}}
+
+### Змінити лише стан — 200
+PATCH {{baseUrl}}/feedback/{{id}}
+Content-Type: application/json
+
+{
+    "status": "in-progress"
+}
+
+### Замінити всі поля — 200
+PUT {{baseUrl}}/feedback/{{id}}
+Content-Type: application/json
+
+{
+    "name": "Ірина",
+    "email": "iryna@example.com",
+    "phone": "",
+    "topic": "question",
+    "message": "Питання вже неактуальне, дякую.",
+    "status": "resolved"
+}
+
+### Видалити — 204
+DELETE {{baseUrl}}/feedback/{{id}}
+
+### Повторно отримати видалене — 404 NOT_FOUND
+GET {{baseUrl}}/feedback/{{id}}
+
+
+### ---------- Помилки ----------
+
+### Некоректні поля — 422 VALIDATION_ERROR, помилки всіх полів у details
+POST {{baseUrl}}/feedback
+Content-Type: application/json
+
+{
+    "name": "І",
+    "email": "не адреса",
+    "topic": "weather",
+    "message": "мало",
+    "mesage": "поле з помилкою в назві"
+}
+
+### PATCH без жодного поля — 422 VALIDATION_ERROR
+PATCH {{baseUrl}}/feedback/{{id}}
+Content-Type: application/json
+
+{}
+
+### Зламаний JSON — 400 INVALID_JSON
+POST {{baseUrl}}/feedback
+Content-Type: application/json
+
+{ "name": "Ірина",
+
+### Тіло не у форматі JSON — 415 UNSUPPORTED_MEDIA_TYPE
+POST {{baseUrl}}/feedback
+Content-Type: text/plain
+
+name=Ірина
+
+### Невідоме значення фільтра — 400 INVALID_QUERY
+GET {{baseUrl}}/feedback?status=archived
+
+### Метод, якого шлях не підтримує — 405 METHOD_NOT_ALLOWED і заголовок Allow
+DELETE {{baseUrl}}/feedback
+
+### Маршруту не існує — 404 ROUTE_NOT_FOUND
+GET {{baseUrl}}/unknown
