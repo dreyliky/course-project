@@ -9,9 +9,12 @@ export interface Config {
     /** Адреса клієнта, якому дозволено звертатися до API з браузера; null — нікому. */
     readonly corsOrigin: string | null;
     readonly isProduction: boolean;
+    /** Файл бази SQLite; «:memory:» — база в памʼяті, без файлу. */
+    readonly databasePath: string;
 }
 
 const DEFAULT_PORT = 3000;
+const DEFAULT_DATABASE_PATH = 'data/feedback.sqlite';
 
 /* Хибне значення зупиняє запуск одразу з поясненням, що не так. Інакше
    сервер, наприклад, тихо слухав би не той порт. */
@@ -31,10 +34,12 @@ function readPort(value: string | undefined): number {
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const corsOrigin = env.CORS_ORIGIN?.trim() ?? '';
+    const databasePath = env.DATABASE_PATH?.trim() ?? '';
 
     return {
         port: readPort(env.PORT),
         corsOrigin: corsOrigin === '' ? null : corsOrigin,
-        isProduction: env.NODE_ENV === 'production'
+        isProduction: env.NODE_ENV === 'production',
+        databasePath: databasePath === '' ? DEFAULT_DATABASE_PATH : databasePath
     };
 }

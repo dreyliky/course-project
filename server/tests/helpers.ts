@@ -15,7 +15,12 @@ export interface TestServer {
     close(): Promise<void>;
 }
 
-const TEST_CONFIG: Config = { port: 0, corsOrigin: null, isProduction: false };
+const TEST_CONFIG: Config = {
+    port: 0,
+    corsOrigin: null,
+    isProduction: false,
+    databasePath: ':memory:'
+};
 
 export async function startServer(
     store: FeedbackStore = createFeedbackStore(),

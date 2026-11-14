@@ -5,6 +5,9 @@ node_modules/
 dist/
 build/
 
+# Локальна база даних
+data/
+
 # Логи
 *.log
 npm-debug.log*

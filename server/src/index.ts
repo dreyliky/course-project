@@ -2,6 +2,7 @@
 
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
+import { openDatabase } from './db/database.js';
 
 let config;
 
@@ -12,7 +13,12 @@ try {
     process.exit(1);
 }
 
-const { port } = config;
+const { port, databasePath } = config;
+
+/* База відкривається до запуску сервера: якщо міграція не пройде, сервер
+   не почне приймати запити до схеми, якої не існує. */
+openDatabase(databasePath);
+console.log(`База даних: ${databasePath}`);
 
 createApp(config).listen(port, () => {
     console.log(`API слухає http://localhost:${String(port)}/api`);
