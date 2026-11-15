@@ -120,3 +120,12 @@ export interface Feedback extends FeedbackData {
     readonly createdAt: string;
     readonly updatedAt: string;
 }
+
+/** Порядок списку: спершу нові або спершу старі. */
+export const FEEDBACK_SORTS = ['newest', 'oldest'] as const;
+
+export type FeedbackSort = (typeof FEEDBACK_SORTS)[number];
+
+export function isFeedbackSort(value: unknown): value is FeedbackSort {
+    return (FEEDBACK_SORTS as readonly unknown[]).includes(value);
+}

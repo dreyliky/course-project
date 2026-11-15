@@ -11,17 +11,13 @@ import { notFound } from './middleware/notFound.js';
 import { requireJson } from './middleware/requireJson.js';
 import { createFeedbackRouter } from './routes/feedback.js';
 import type { FeedbackStore } from './storage/feedbackStore.js';
-import { createFeedbackStore } from './storage/feedbackStore.js';
 
 /** Межа розміру тіла запиту: повідомлення з форми вкладається з запасом. */
 const BODY_LIMIT = '10kb';
 
-/* Сховище передається ззовні: тести отримують порожнє й незалежне від
-   інших тестів. */
-export function createApp(
-    config: Config,
-    store: FeedbackStore = createFeedbackStore()
-): express.Express {
+/* Сховище передається ззовні: застосунок не відкриває базу сам, тож тести
+   отримують власну порожню базу в памʼяті, незалежну від інших тестів. */
+export function createApp(config: Config, store: FeedbackStore): express.Express {
     const app = express();
 
     /* Заголовок X-Powered-By лише підказує, на чому зроблено сервер. */

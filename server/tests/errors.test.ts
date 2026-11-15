@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createFeedbackStore } from '../src/storage/feedbackStore.js';
 import type { ErrorBody } from './helpers.js';
-import { startServer } from './helpers.js';
+import { createTestStore, startServer } from './helpers.js';
 
 /* Сховище, яке ламається: так перевіряється відповідь на помилку, якої
    маршрут не очікував. */
 function brokenStore() {
     return {
-        ...createFeedbackStore(),
+        ...createTestStore(),
         list: () => {
             throw new Error('диск недоступний');
         }

@@ -1,7 +1,7 @@
 /* Маршрути ресурсу /api/feedback.
 
    | Метод  | Шлях              | Успіх | Що робить                      |
-   | GET    | /api/feedback     | 200   | список, фільтр ?status ?topic  |
+   | GET    | /api/feedback     | 200   | список; ?status ?topic ?sort   |
    | POST   | /api/feedback     | 201   | створює повідомлення           |
    | GET    | /api/feedback/:id | 200   | одне повідомлення              |
    | PUT    | /api/feedback/:id | 200   | замінює всі змінювані поля     |
@@ -44,14 +44,7 @@ export function createFeedbackRouter(store: FeedbackStore): Router {
     router
         .route('/')
         .get((request, response) => {
-            const { status, topic } = unwrap(parseListQuery(request.query));
-            const items = store
-                .list()
-                .filter(
-                    (record) =>
-                        (status === undefined || record.status === status) &&
-                        (topic === undefined || record.topic === topic)
-                );
+            const items = store.list(unwrap(parseListQuery(request.query)));
 
             response.json({ items, total: items.length });
         })

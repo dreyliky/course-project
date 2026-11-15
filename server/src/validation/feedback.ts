@@ -8,22 +8,20 @@
    Помилки збираються всі разом, а не до першої: клієнт виправить усе
    за один раз. */
 
-import type {
-    FeedbackData,
-    FeedbackInput,
-    FeedbackStatus,
-    FeedbackTopic
-} from '../../../shared/feedback.js';
+import type { FeedbackData, FeedbackInput } from '../../../shared/feedback.js';
 import {
     FEEDBACK_INPUT_FIELDS,
+    FEEDBACK_SORTS,
     FEEDBACK_STATUSES,
     FEEDBACK_TOPICS,
+    isFeedbackSort,
     isFeedbackStatus,
     isFeedbackTopic,
     trimFeedbackInput,
     validateFeedbackInput
 } from '../../../shared/feedback.js';
 import type { Details } from '../errors.js';
+import type { FeedbackQuery } from '../storage/feedbackStore.js';
 import { HttpError } from '../errors.js';
 
 export type Validation<T> =
@@ -49,6 +47,7 @@ export function unwrap<T>(result: Validation<T>): T {
 
 const ALLOWED_FIELDS: readonly string[] = [...FEEDBACK_INPUT_FIELDS, 'status'];
 const STATUS_HINT = `Стан — один із: ${FEEDBACK_STATUSES.join(', ')}.`;
+const SORT_HINT = `Порядок — один із: ${FEEDBACK_SORTS.join(', ')}.`;
 const TOPIC_HINT = `Тема — одна з: ${FEEDBACK_TOPICS.map((topic) => topic.value).join(', ')}.`;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -201,18 +200,20 @@ export function parseUpdate(body: unknown, current: FeedbackData): Validation<Fe
         : { ok: true, value: { ...trimFeedbackInput(input), status } };
 }
 
-export interface ListFilter {
-    readonly status?: FeedbackStatus;
-    readonly topic?: FeedbackTopic;
-}
-
-/* Параметри рядка запиту: ?status=new&topic=issue. Невідоме значення —
-   помилка 400, а не порожній список: порожній список виглядав би так,
-   ніби повідомлень справді немає. */
-export function parseListQuery(query: Record<string, unknown>): Validation<ListFilter> {
+/* Параметри рядка запиту: ?status=new&topic=issue&sort=oldest.
+   Невідоме значення — помилка 400, а не порожній список: порожній список
+   виглядав би так, ніби повідомлень справді немає. Дозволені значення —
+   закритий перелік, тому далі вони безпечні й для побудови запиту до бази. */
+export function parseListQuery(query: Record<string, unknown>): Validation<FeedbackQuery> {
     const details: Details = {};
-    const { status, topic } = query;
-    let filter: ListFilter = {};
+    const { status, topic, sort = 'newest' } = query;
+    let filter: FeedbackQuery = { sort: 'newest' };
+
+    if (isFeedbackSort(sort)) {
+        filter = { ...filter, sort };
+    } else {
+        details.sort = SORT_HINT;
+    }
 
     if (status !== undefined) {
         if (isFeedbackStatus(status)) {

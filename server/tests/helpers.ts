@@ -1,14 +1,16 @@
 /* Запуск застосунку для тестів.
 
    Кожен тест отримує власний сервер на вільному порту (порт 0 — його
-   вибирає система) і порожнє сховище, тому тести не залежать один від
+   вибирає система) і порожню базу в памʼяті з тією самою схемою, що й
+   справжня, тому тести не залежать один від
    одного й від того, чи запущено сервер розробки. */
 
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
+import { IN_MEMORY, openDatabase } from '../src/db/database.js';
 import type { FeedbackStore } from '../src/storage/feedbackStore.js';
-import { createFeedbackStore } from '../src/storage/feedbackStore.js';
+import { createSqliteFeedbackStore } from '../src/storage/sqliteFeedbackStore.js';
 
 export interface TestServer {
     request(method: string, path: string, body?: unknown, contentType?: string): Promise<Response>;
@@ -19,11 +21,16 @@ const TEST_CONFIG: Config = {
     port: 0,
     corsOrigin: null,
     isProduction: false,
-    databasePath: ':memory:'
+    databasePath: IN_MEMORY
 };
 
+/** Нове сховище на порожній базі в памʼяті з застосованими міграціями. */
+export function createTestStore(): FeedbackStore {
+    return createSqliteFeedbackStore(openDatabase(IN_MEMORY));
+}
+
 export async function startServer(
-    store: FeedbackStore = createFeedbackStore(),
+    store: FeedbackStore = createTestStore(),
     config: Partial<Config> = {}
 ): Promise<TestServer> {
     const app = createApp({ ...TEST_CONFIG, ...config }, store);
