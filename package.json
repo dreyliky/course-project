@@ -10,6 +10,8 @@
         "preview": "vite preview",
         "server:dev": "node --env-file-if-exists=.env --watch --import tsx server/src/index.ts",
         "server:start": "node --env-file-if-exists=.env --import tsx server/src/index.ts",
+        "db:seed": "node --env-file-if-exists=.env --import tsx server/src/db/seedCommand.ts",
+        "db:reset": "node --env-file-if-exists=.env --import tsx server/src/db/seedCommand.ts --reset",
         "typecheck": "tsc --noEmit && tsc --noEmit -p server",
         "test": "node --import tsx --test 'server/tests/**/*.test.ts'",
         "lint": "eslint .",
