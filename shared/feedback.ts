@@ -129,3 +129,28 @@ export type FeedbackSort = (typeof FEEDBACK_SORTS)[number];
 export function isFeedbackSort(value: unknown): value is FeedbackSort {
     return (FEEDBACK_SORTS as readonly unknown[]).includes(value);
 }
+
+/* Відповідь сервера теж приходить як unknown: клієнт перевіряє її так
+   само, як сервер перевіряє запит. */
+export function isFeedback(value: unknown): value is Feedback {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const record = value as Record<string, unknown>;
+    const textFields = [
+        'id',
+        'name',
+        'email',
+        'phone',
+        'topic',
+        'message',
+        'createdAt',
+        'updatedAt'
+    ];
+
+    return (
+        textFields.every((field) => typeof record[field] === 'string') &&
+        isFeedbackStatus(record.status)
+    );
+}

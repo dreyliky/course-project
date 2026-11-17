@@ -1,6 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
-import type { FeedbackField, FeedbackValues } from '../../types/feedback.js';
+import { ApiError, createFeedback } from '../../api/feedback.js';
+import type { FeedbackErrors, FeedbackField, FeedbackValues } from '../../types/feedback.js';
 import {
     EMAIL_MAX_LENGTH,
     FEEDBACK_TOPICS,
@@ -38,6 +39,12 @@ export function FeedbackForm() {
     const [touched, setTouched] = useState<Touched>({});
     const [sentTo, setSentTo] = useState<string | null>(null);
 
+    /* Стан надсилання: запит у дорозі, помилки полів від сервера та
+       загальна помилка, яку не привʼязати до поля (сервер недоступний). */
+    const [pending, setPending] = useState(false);
+    const [serverErrors, setServerErrors] = useState<FeedbackErrors>({});
+    const [submitError, setSubmitError] = useState<string | null>(null);
+
     const errors = validateFeedback(values);
     const isValid = Object.keys(errors).length === 0;
 
@@ -46,6 +53,14 @@ export function FeedbackForm() {
            кілька оновлень, і значення із замикання було б застарілим. */
         setValues((previous) => ({ ...previous, [field]: value }));
         setSentTo(null);
+        setSubmitError(null);
+        /* Помилка від сервера стосувалася попереднього значення поля. */
+        setServerErrors((previous) => {
+            const next = { ...previous };
+            delete next[field];
+
+            return next;
+        });
     }
 
     function touch(field: FeedbackField): void {
@@ -53,7 +68,7 @@ export function FeedbackForm() {
     }
 
     function errorOf(field: FeedbackField): string | undefined {
-        return touched[field] === true ? errors[field] : undefined;
+        return touched[field] === true ? (errors[field] ?? serverErrors[field]) : undefined;
     }
 
     /* Спільні властивості текстових полів: значення зі стану, запис змін
@@ -74,29 +89,74 @@ export function FeedbackForm() {
         };
     }
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    function touchAll(): void {
+        setTouched(Object.fromEntries(ALL_FIELDS.map((field) => [field, true])));
+    }
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
 
         if (!isValid) {
             /* Спроба надіслати незаповнену форму показує всі помилки разом. */
-            setTouched(Object.fromEntries(ALL_FIELDS.map((field) => [field, true])));
+            touchAll();
 
             return;
         }
 
-        /* Сервера поки немає: надсилання імітується підтвердженням. */
-        setSentTo(values.name.trim());
-        setValues(EMPTY);
-        setTouched({});
+        setPending(true);
+        setSubmitError(null);
+
+        try {
+            /* Згода лишається у формі: на сервер ідуть лише поля повідомлення. */
+            const saved = await createFeedback({
+                name: values.name,
+                email: values.email,
+                phone: values.phone,
+                topic: values.topic,
+                message: values.message
+            });
+
+            setSentTo(saved.name);
+            setValues(EMPTY);
+            setTouched({});
+            setServerErrors({});
+        } catch (error) {
+            /* Сервер перевіряє ті самі правила, тож зазвичай його помилки
+               збігаються з помилками форми. Якщо ні — вони все одно
+               показуються біля відповідних полів. */
+            if (error instanceof ApiError && Object.keys(error.details).length > 0) {
+                setServerErrors(error.details);
+                touchAll();
+            }
+
+            setSubmitError(
+                error instanceof Error ? error.message : 'Не вдалося надіслати повідомлення.'
+            );
+        } finally {
+            setPending(false);
+        }
     }
 
     return (
         /* noValidate вимикає вбудовані підказки браузера: перевірку робить
            код, і повідомлення однакові в усіх браузерах. */
-        <form className="form" noValidate onSubmit={handleSubmit}>
+        <form
+            className="form"
+            noValidate
+            aria-busy={pending}
+            onSubmit={(event) => {
+                void handleSubmit(event);
+            }}
+        >
             {sentTo !== null && (
                 <p className="form__success" role="status">
-                    Дякую, {sentTo}! Повідомлення прийнято.
+                    Дякую, {sentTo}! Повідомлення збережено.
+                </p>
+            )}
+
+            {submitError !== null && (
+                <p className="state state--error" role="alert">
+                    {submitError}
                 </p>
             )}
 
@@ -212,8 +272,8 @@ export function FeedbackForm() {
                 )}
             </p>
 
-            <button className="button" type="submit">
-                Надіслати повідомлення
+            <button className="button" type="submit" disabled={pending}>
+                {pending ? 'Надсилання…' : 'Надіслати повідомлення'}
             </button>
         </form>
     );
