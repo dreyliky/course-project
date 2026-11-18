@@ -14,6 +14,11 @@ export const FEEDBACK_TOPICS = [
 
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number]['value'];
 
+/** Підпис теми для людей; невідома тема показується як є. */
+export function topicLabel(value: string): string {
+    return FEEDBACK_TOPICS.find((topic) => topic.value === value)?.label ?? value;
+}
+
 export function isFeedbackTopic(value: unknown): value is FeedbackTopic {
     return FEEDBACK_TOPICS.some((topic) => topic.value === value);
 }
@@ -104,6 +109,13 @@ export function validateFeedbackInput(input: FeedbackInput): FeedbackInputErrors
 export const FEEDBACK_STATUSES = ['new', 'in-progress', 'resolved'] as const;
 
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+/** Підписи станів для людей. */
+export const FEEDBACK_STATUS_LABELS: Record<FeedbackStatus, string> = {
+    new: 'нове',
+    'in-progress': 'в роботі',
+    resolved: 'вирішено'
+};
 
 export function isFeedbackStatus(value: unknown): value is FeedbackStatus {
     return (FEEDBACK_STATUSES as readonly unknown[]).includes(value);

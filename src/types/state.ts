@@ -5,9 +5,15 @@
    й помилка», а перевірка status звужує тип і відкриває доступ лише до
    тих полів, які в цьому стані існують. */
 
+import type { Feedback } from '../../shared/feedback.js';
 import type { Commit } from './commit.js';
 
 export type CommitListState =
     | { readonly status: 'loading' }
     | { readonly status: 'error'; readonly message: string }
     | { readonly status: 'ready'; readonly commits: readonly Commit[] };
+
+export type FeedbackListState =
+    | { readonly status: 'loading' }
+    | { readonly status: 'error'; readonly message: string }
+    | { readonly status: 'ready'; readonly items: readonly Feedback[] };

@@ -486,6 +486,89 @@ section {
     cursor: pointer;
 }
 
+/* Повідомлення з бази */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-lg);
+    margin-bottom: var(--space-md);
+}
+
+.messages {
+    display: grid;
+    gap: var(--space-lg);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.message {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-bottom: 0;
+    padding: var(--space-lg);
+    background-color: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.message[aria-busy="true"] {
+    opacity: 0.7;
+}
+
+.message__meta,
+.message__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.message__author {
+    margin: 0;
+    font-size: var(--font-size-h3);
+}
+
+.message__text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.message__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    font-size: var(--font-size-sm);
+}
+
+.message__actions select {
+    padding: var(--space-xs) var(--space-sm);
+    background-color: var(--color-surface);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+}
+
+.message__delete {
+    margin-left: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--color-error);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* Модальне вікно.
    Тег dialog сам замикає фокус, закривається клавішею Esc і повертає фокус
    на кнопку, з якої його відкрили. */
