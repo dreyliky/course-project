@@ -122,6 +122,27 @@ describe('GET /api/feedback', () => {
         assert.equal(body.items[0]?.topic, 'issue');
     });
 
+    test('сортує спершу нові або спершу старі', async () => {
+        const first = await create();
+        const second = await create({ ...VALID_INPUT, topic: 'issue' });
+
+        const newest = (await (await server.request('GET', '/api/feedback')).json()) as {
+            items: Feedback[];
+        };
+        const oldest = (await (
+            await server.request('GET', '/api/feedback?sort=oldest')
+        ).json()) as { items: Feedback[] };
+
+        assert.deepEqual(
+            newest.items.map((item) => item.id),
+            [second.id, first.id]
+        );
+        assert.deepEqual(
+            oldest.items.map((item) => item.id),
+            [first.id, second.id]
+        );
+    });
+
     test('невідоме значення фільтра: 400, а не порожній список', async () => {
         await expectError(
             await server.request('GET', '/api/feedback?status=archived'),
