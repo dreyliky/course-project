@@ -90,6 +90,7 @@ export const TECHNOLOGIES: readonly string[] = [
     'React Router',
     'Node.js',
     'Express',
+    'SQLite',
     'Git та GitHub',
     'GitHub Actions'
 ];

@@ -15,5 +15,6 @@ export const STAGES: readonly Stage[] = [
     { id: 'dom', title: 'JavaScript і DOM', done: true },
     { id: 'typescript', title: 'TypeScript і Vite', done: true },
     { id: 'react', title: 'Компонентний інтерфейс на React', done: true },
-    { id: 'api', title: 'REST API на Express', done: true }
+    { id: 'api', title: 'REST API на Express', done: true },
+    { id: 'database', title: 'База даних і повний цикл даних', done: true }
 ];

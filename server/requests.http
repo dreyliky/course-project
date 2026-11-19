@@ -34,6 +34,12 @@ GET {{baseUrl}}/feedback
 ### Список із фільтром за темою й станом — 200
 GET {{baseUrl}}/feedback?topic=question&status=new
 
+### Список від старих до нових — 200
+GET {{baseUrl}}/feedback?sort=oldest
+
+### Повідомлення з початкових даних (npm run db:seed) — 200
+GET {{baseUrl}}/feedback/d42e74db-14a7-4c54-af66-776a4ae44108
+
 ### Одне повідомлення — 200
 GET {{baseUrl}}/feedback/{{id}}
 
@@ -99,6 +105,20 @@ name=Ірина
 
 ### Невідоме значення фільтра — 400 INVALID_QUERY
 GET {{baseUrl}}/feedback?status=archived
+
+### Спроба SQL-інʼєкції в сортуванні — 400 INVALID_QUERY
+GET {{baseUrl}}/feedback?sort=name;DROP TABLE feedback
+
+### SQL у полі зберігається як звичайний текст — 201
+POST {{baseUrl}}/feedback
+Content-Type: application/json
+
+{
+    "name": "Robert'); DROP TABLE feedback; --",
+    "email": "bobby@example.com",
+    "topic": "other",
+    "message": "Таблиця на місці, а це просто текст."
+}
 
 ### Метод, якого шлях не підтримує — 405 METHOD_NOT_ALLOWED і заголовок Allow
 DELETE {{baseUrl}}/feedback
