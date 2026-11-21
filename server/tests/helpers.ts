@@ -21,7 +21,10 @@ const TEST_CONFIG: Config = {
     port: 0,
     corsOrigin: null,
     isProduction: false,
-    databasePath: IN_MEMORY
+    databasePath: IN_MEMORY,
+    trustProxy: false,
+    /* Тести створюють багато записів поспіль; обмеження перевіряє окремий тест. */
+    feedbackRateLimit: 1000
 };
 
 /** Нове сховище на порожній базі в памʼяті з застосованими міграціями. */

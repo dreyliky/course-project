@@ -11,6 +11,7 @@
    Помилки маршрути не надсилають самі, а кидають: формат відповіді
    визначає обробник помилок. */
 
+import type { RequestHandler } from 'express';
 import { Router } from 'express';
 import type { Feedback } from '../../../shared/feedback.js';
 import { HttpError } from '../errors.js';
@@ -28,7 +29,12 @@ function notFound(): HttpError {
     return new HttpError(404, 'NOT_FOUND', 'Повідомлення з таким ідентифікатором не існує.');
 }
 
-export function createFeedbackRouter(store: FeedbackStore): Router {
+export interface FeedbackGuards {
+    /** Обмеження частоти для надсилання нових повідомлень. */
+    readonly submitLimit: RequestHandler;
+}
+
+export function createFeedbackRouter(store: FeedbackStore, guards: FeedbackGuards): Router {
     const router = Router();
 
     function requireRecord(id: string): Feedback {
@@ -48,7 +54,7 @@ export function createFeedbackRouter(store: FeedbackStore): Router {
 
             response.json({ items, total: items.length });
         })
-        .post((request, response) => {
+        .post(guards.submitLimit, (request, response) => {
             const record = store.create(unwrap(parseCreate(request.body)));
 
             /* 201 і адреса нового ресурсу в Location: клієнт знає, де його
