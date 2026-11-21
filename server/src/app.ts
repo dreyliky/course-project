@@ -9,6 +9,7 @@ import { cors } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { requireJson } from './middleware/requireJson.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { createFeedbackRouter } from './routes/feedback.js';
 import type { FeedbackStore } from './storage/feedbackStore.js';
 
@@ -24,7 +25,9 @@ export function createApp(config: Config, store: FeedbackStore): express.Express
     app.disable('x-powered-by');
 
     /* Порядок має значення: middleware виконуються в тому порядку, в
-       якому їх додано. */
+       якому їх додано. Заголовки безпеки — першими, щоб їх мала будь-яка
+       відповідь, зокрема з помилкою. */
+    app.use(securityHeaders);
     app.use(cors(config.corsOrigin));
     app.use(requireJson);
     app.use(express.json({ limit: BODY_LIMIT }));
