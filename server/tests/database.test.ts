@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, test } from 'node:test';
 import { FEEDBACK_TOPICS, isFeedbackStatus, validateFeedbackInput } from '../../shared/feedback.js';
 import { IN_MEMORY, openDatabase } from '../src/db/database.js';
 import { migrate } from '../src/db/migrate.js';
 import { seed, SEED_FEEDBACK } from '../src/db/seed.js';
+
+/** Файли міграцій: кожен має застосуватися рівно один раз. */
+const MIGRATION_FILES = readdirSync(new URL('../src/db/migrations/', import.meta.url)).filter(
+    (file) => file.endsWith('.sql')
+);
 
 let db: DatabaseSync;
 
@@ -48,7 +54,7 @@ function count(table: keyof typeof COUNT_QUERIES): number {
 describe('міграції', () => {
     test('кожна застосовується рівно один раз', () => {
         assert.deepEqual(migrate(db), [], 'повторний запуск нічого не застосовує');
-        assert.equal(count('migrations'), 1);
+        assert.equal(count('migrations'), MIGRATION_FILES.length);
     });
 
     test('довідник тем збігається зі спільним кодом', () => {
