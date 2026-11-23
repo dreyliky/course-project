@@ -17,6 +17,7 @@ function brokenStore() {
 test('несподівана помилка: 500 з причиною під час розробки', async (t) => {
     const server = await startServer(brokenStore(), { isProduction: false });
     t.after(() => server.close());
+    await server.login();
     t.mock.method(console, 'error', () => undefined);
 
     const response = await server.request('GET', '/api/feedback');
@@ -30,6 +31,7 @@ test('несподівана помилка: 500 з причиною під ча
 test('несподівана помилка: у виробничому режимі причина прихована', async (t) => {
     const server = await startServer(brokenStore(), { isProduction: true });
     t.after(() => server.close());
+    await server.login();
     t.mock.method(console, 'error', () => undefined);
 
     const body = (await (await server.request('GET', '/api/feedback')).json()) as ErrorBody;

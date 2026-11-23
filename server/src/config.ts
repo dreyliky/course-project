@@ -4,6 +4,9 @@
    записуються в код: їх задає файл .env локально або середовище на
    сервері. Зразок усіх змінних лежить у .env.example. */
 
+import { isPasswordHash } from './auth/password.js';
+import type { AdminAccount } from './routes/auth.js';
+
 export interface Config {
     readonly port: number;
     /** Адреса клієнта, якому дозволено звертатися до API з браузера; null — нікому. */
@@ -15,6 +18,8 @@ export interface Config {
     readonly trustProxy: boolean;
     /** Скільки повідомлень з однієї адреси приймається за вікно обмеження. */
     readonly feedbackRateLimit: number;
+    /** Обліковий запис адміністратора; null — вхід вимкнено. */
+    readonly admin: AdminAccount | null;
 }
 
 const DEFAULT_PORT = 3000;
@@ -51,6 +56,26 @@ function readPositiveInteger(name: string, value: string | undefined, fallback: 
     return number;
 }
 
+/* Адміністратор задається парою змінних. Якщо змінних немає, вхід
+   вимкнено, і керувати повідомленнями не може ніхто: безпечніше, ніж
+   типовий пароль, який забудуть змінити. */
+function readAdmin(env: NodeJS.ProcessEnv): AdminAccount | null {
+    const username = env.ADMIN_USERNAME?.trim() ?? '';
+    const passwordHash = env.ADMIN_PASSWORD_HASH?.trim() ?? '';
+
+    if (username === '' && passwordHash === '') {
+        return null;
+    }
+
+    if (username === '' || !isPasswordHash(passwordHash)) {
+        throw new Error(
+            'ADMIN_USERNAME і ADMIN_PASSWORD_HASH задаються разом; хеш створює команда npm run auth:hash.'
+        );
+    }
+
+    return { username, passwordHash };
+}
+
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const corsOrigin = env.CORS_ORIGIN?.trim() ?? '';
     const databasePath = env.DATABASE_PATH?.trim() ?? '';
@@ -65,6 +90,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
             'FEEDBACK_RATE_LIMIT',
             env.FEEDBACK_RATE_LIMIT,
             DEFAULT_FEEDBACK_RATE_LIMIT
-        )
+        ),
+        admin: readAdmin(env)
     };
 }

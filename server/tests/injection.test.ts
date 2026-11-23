@@ -11,8 +11,11 @@ const PAYLOAD = "Robert'); DROP TABLE feedback; --";
 
 let server: TestServer;
 
+/* Керувати повідомленнями може лише адміністратор; доступ без входу
+   перевіряє auth.test.ts. */
 beforeEach(async () => {
     server = await startServer();
+    await server.login();
 });
 
 afterEach(async () => {

@@ -8,6 +8,9 @@
    | PATCH  | /api/feedback/:id | 200   | змінює лише передані поля      |
    | DELETE | /api/feedback/:id | 204   | видаляє повідомлення           |
 
+   Надіслати повідомлення може будь-хто, усе інше — лише адміністратор
+   після входу: у повідомленнях є імена, адреси й телефони людей.
+
    Помилки маршрути не надсилають самі, а кидають: формат відповіді
    визначає обробник помилок. */
 
@@ -30,6 +33,8 @@ function notFound(): HttpError {
 }
 
 export interface FeedbackGuards {
+    /** Пропускає лише адміністратора з чинною сесією. */
+    readonly requireAuth: RequestHandler;
     /** Обмеження частоти для надсилання нових повідомлень. */
     readonly submitLimit: RequestHandler;
 }
@@ -49,7 +54,7 @@ export function createFeedbackRouter(store: FeedbackStore, guards: FeedbackGuard
 
     router
         .route('/')
-        .get((request, response) => {
+        .get(guards.requireAuth, (request, response) => {
             const items = store.list(unwrap(parseListQuery(request.query)));
 
             response.json({ items, total: items.length });
@@ -67,6 +72,7 @@ export function createFeedbackRouter(store: FeedbackStore, guards: FeedbackGuard
        ресурс відповідь 404 незалежно від того, що надіслали. */
     router
         .route('/:id')
+        .all(guards.requireAuth)
         .get((request, response) => {
             response.json(requireRecord(request.params.id));
         })
