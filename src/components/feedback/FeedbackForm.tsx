@@ -1,6 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
-import { ApiError, createFeedback } from '../../api/feedback.js';
+import { createFeedback } from '../../api/feedback.js';
+import { ApiError } from '../../api/http.js';
 import type { FeedbackErrors, FeedbackField, FeedbackValues } from '../../types/feedback.js';
 import {
     EMAIL_MAX_LENGTH,
