@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Feedback } from '../../shared/feedback.js';
 import type { FeedbackQuery } from '../api/feedback.js';
 import { listFeedback } from '../api/feedback.js';
+import { ApiError } from '../api/http.js';
 import type { FeedbackListState } from '../types/state.js';
 
 export interface FeedbackList {
@@ -17,7 +18,12 @@ export interface FeedbackList {
     readonly remove: (id: string) => void;
 }
 
-export function useFeedbackList({ status, topic, sort }: FeedbackQuery): FeedbackList {
+/* onUnauthorized викликається, коли сервер відповів 401: сесія
+   закінчилася, і сторінка має знову показати форму входу. */
+export function useFeedbackList(
+    { status, topic, sort }: FeedbackQuery,
+    onUnauthorized: () => void
+): FeedbackList {
     const [state, setState] = useState<FeedbackListState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
 
@@ -35,6 +41,12 @@ export function useFeedbackList({ status, topic, sort }: FeedbackQuery): Feedbac
                     return;
                 }
 
+                if (error instanceof ApiError && error.status === 401) {
+                    onUnauthorized();
+
+                    return;
+                }
+
                 setState({
                     status: 'error',
                     message: error instanceof Error ? error.message : 'Невідома помилка запиту.'
@@ -45,7 +57,7 @@ export function useFeedbackList({ status, topic, sort }: FeedbackQuery): Feedbac
         return () => {
             controller.abort();
         };
-    }, [status, topic, sort, attempt]);
+    }, [status, topic, sort, attempt, onUnauthorized]);
 
     const reload = useCallback(() => {
         setState({ status: 'loading' });

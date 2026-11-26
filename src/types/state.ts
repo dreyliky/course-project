@@ -17,3 +17,10 @@ export type FeedbackListState =
     | { readonly status: 'loading' }
     | { readonly status: 'error'; readonly message: string }
     | { readonly status: 'ready'; readonly items: readonly Feedback[] };
+
+/** Стан входу адміністратора на сторінці повідомлень. */
+export type SessionState =
+    | { readonly status: 'checking' }
+    | { readonly status: 'error'; readonly message: string }
+    | { readonly status: 'guest' }
+    | { readonly status: 'admin'; readonly username: string };

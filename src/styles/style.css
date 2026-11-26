@@ -422,6 +422,15 @@ section {
     color: var(--color-on-accent);
 }
 
+/* Рядок «Ви увійшли як …» з кнопкою виходу */
+
+.session {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+
 /* Стани завантаження й помилки */
 
 .state {
