@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-/* Проєкт розгортається за адресою вигляду https://<user>.github.io/course-project/,
-   тому посилання на ресурси мають починатися з цього префікса. */
-const BASE_PATH = '/course-project/';
+/* На GitHub Pages сайт живе за адресою https://<user>.github.io/course-project/,
+   тому посилання на ресурси мають починатися з цього префікса. На власному
+   сервері сайт відкривається з кореня, і збірка для нього задає
+   BASE_PATH=/ (див. deploy/deploy.sh). */
+const BASE_PATH = process.env.BASE_PATH ?? '/course-project/';
 
 export default defineConfig({
     base: BASE_PATH,
