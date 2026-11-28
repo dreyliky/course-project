@@ -23,6 +23,17 @@ export default defineConfig({
     build: {
         /* Застосунок односторінковий: є одна точка входу index.html, а
            сторінки перемикає маршрутизатор у браузері. */
-        outDir: 'dist'
+        outDir: 'dist',
+        rollupOptions: {
+            output: {
+                /* React і маршрутизатор змінюються рідше, ніж код
+                   застосунку, тому лежать в окремому файлі. Після нового
+                   розгортання браузер завантажує заново лише змінений код,
+                   а бібліотеки бере з кешу. */
+                manualChunks(id) {
+                    return id.includes('node_modules') ? 'vendor' : undefined;
+                }
+            }
+        }
     }
 });
