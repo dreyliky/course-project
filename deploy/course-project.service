@@ -1,0 +1,34 @@
+# Служба systemd для API. Запускає сервер після старту системи й
+# перезапускає, якщо процес упав.
+[Unit]
+Description=Course project API
+After=network.target
+
+[Service]
+Type=simple
+# Окремий системний користувач без оболонки: зламаний процес не отримає
+# прав root і не дістанеться до чужих файлів.
+User=app
+Group=app
+WorkingDirectory=/srv/course-project/app
+# Змінні середовища, зокрема хеш пароля, лежать поза репозиторієм і
+# доступні для читання лише root (права 600).
+EnvironmentFile=/etc/course-project.env
+ExecStart=/usr/bin/node --import tsx server/src/index.ts
+Restart=on-failure
+RestartSec=3
+
+# Обмеження пісочниці: процес бачить файлову систему лише для читання,
+# крім каталогу з базою, і не може підвищити свої права.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/course-project/data
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
