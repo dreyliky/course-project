@@ -28,6 +28,7 @@ export const TEST_ADMIN = { username: 'admin', password: 'тестовий-па�
 
 const TEST_CONFIG: Config = {
     port: 0,
+    host: undefined,
     corsOrigin: null,
     isProduction: false,
     databasePath: IN_MEMORY,

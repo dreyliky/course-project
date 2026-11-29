@@ -9,6 +9,8 @@ import type { AdminAccount } from './routes/auth.js';
 
 export interface Config {
     readonly port: number;
+    /** Адреса інтерфейсу, на якому слухає сервер; undefined — усі інтерфейси. */
+    readonly host: string | undefined;
     /** Адреса клієнта, якому дозволено звертатися до API з браузера; null — нікому. */
     readonly corsOrigin: string | null;
     readonly isProduction: boolean;
@@ -82,6 +84,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
     return {
         port: readPort(env.PORT),
+        host: env.HOST?.trim() === '' ? undefined : env.HOST?.trim(),
         corsOrigin: corsOrigin === '' ? null : corsOrigin,
         isProduction: env.NODE_ENV === 'production',
         databasePath: databasePath === '' ? DEFAULT_DATABASE_PATH : databasePath,

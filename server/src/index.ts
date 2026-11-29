@@ -15,7 +15,7 @@ try {
     process.exit(1);
 }
 
-const { port, databasePath } = config;
+const { port, host, databasePath } = config;
 
 /* База відкривається до запуску сервера: якщо міграція не пройде, сервер
    не почне приймати запити до схеми, якої не існує. */
@@ -31,6 +31,15 @@ const stores = {
     sessions: createSqliteSessionStore(db)
 };
 
-createApp(config, stores).listen(port, () => {
-    console.log(`API слухає http://localhost:${String(port)}/api`);
-});
+/* HOST=127.0.0.1 на сервері: API приймає зʼєднання лише від nginx на
+   тій самій машині, навіть якщо брандмауер колись відкриє порт. */
+const app = createApp(config, stores);
+const onListening = () => {
+    console.log(`API слухає http://${host ?? 'localhost'}:${String(port)}/api`);
+};
+
+if (host === undefined) {
+    app.listen(port, onListening);
+} else {
+    app.listen(port, host, onListening);
+}

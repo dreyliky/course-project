@@ -8,6 +8,7 @@ const HASH = hashPassword('довгий-тестовий-пароль');
 test('без змінних середовища діють типові значення', () => {
     assert.deepEqual(readConfig({}), {
         port: 3000,
+        host: undefined,
         corsOrigin: null,
         isProduction: false,
         databasePath: 'data/feedback.sqlite',
@@ -20,6 +21,7 @@ test('без змінних середовища діють типові зна�
 test('значення беруться зі змінних середовища', () => {
     const config = readConfig({
         PORT: '8080',
+        HOST: '127.0.0.1',
         CORS_ORIGIN: 'https://dreyliky.github.io',
         NODE_ENV: 'production',
         DATABASE_PATH: ':memory:',
@@ -31,6 +33,7 @@ test('значення беруться зі змінних середовища
 
     assert.deepEqual(config, {
         port: 8080,
+        host: '127.0.0.1',
         corsOrigin: 'https://dreyliky.github.io',
         isProduction: true,
         databasePath: ':memory:',
