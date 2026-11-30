@@ -4,6 +4,11 @@
 # запитом зʼявляється кнопка «Send Request». Перед запуском підніміть
 # сервер: npm run server:dev.
 #
+# Читати, змінювати й видаляти повідомлення може лише адміністратор.
+# Спершу виконайте запит «Вхід»: REST Client запамʼятає cookie сесії й
+# надсилатиме її з наступними запитами. Імʼя й пароль задаються в .env
+# (ADMIN_USERNAME, ADMIN_PASSWORD_HASH з npm run auth:hash).
+#
 # Запити йдуть по порядку: спершу створюється повідомлення, далі його
 # ідентифікатор із відповіді підставляється в наступні запити через
 # {{create.response.body.id}}. Це синтаксис REST Client; в інших клієнтах
@@ -12,8 +17,26 @@
 @baseUrl = http://localhost:3000/api
 @id = {{create.response.body.id}}
 
+@username = admin
+@password = пароль-з-вашого-env
+
 ### Стан сервера — 200
 GET {{baseUrl}}/health
+
+### Список без входу — 401 UNAUTHORIZED
+GET {{baseUrl}}/feedback
+
+### Вхід — 200 і cookie session
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "password": "{{password}}"
+}
+
+### Хто увійшов — 200
+GET {{baseUrl}}/auth/session
 
 ### Створити повідомлення — 201 і заголовок Location
 # @name create
@@ -125,3 +148,20 @@ DELETE {{baseUrl}}/feedback
 
 ### Маршруту не існує — 404 ROUTE_NOT_FOUND
 GET {{baseUrl}}/unknown
+
+### ---------- Вхід і обмеження ----------
+
+### Неправильний пароль — 401 INVALID_CREDENTIALS (шоста спроба за 15 хв — 429)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "password": "не той пароль"
+}
+
+### Вихід — 204, після нього список знову 401
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+
+{}
