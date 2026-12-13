@@ -278,8 +278,21 @@ SSH_KEY=~/.ssh/<ключ> deploy/deploy.sh <адреса>
 ```
 
 Скрипт запускає перевірки й тести, збирає клієнт для кореня сайту, копіює
-файли, ставить залежності, оновлює nginx, перезапускає службу
-`course-project` і перевіряє `/api/health`.
+файли, ставить залежності, оновлює nginx, перезапускає служби
+`course-project` і `course-project-db` і перевіряє `/api/health`.
+
+### Перегляд бази в браузері
+
+За адресою `/db/` працює [sqlite-web](https://github.com/coleifer/sqlite-web):
+таблиці, їхня структура й вкладка для запитів `SELECT`. База відкривається
+лише для читання, змінювати записи можна тільки через сторінку
+«Повідомлення». Служба `course-project-db` слухає `127.0.0.1:8080`, а nginx
+пускає на `/db/` лише з паролем із `/etc/nginx/course-project-db.htpasswd`.
+Пароль задається окремо від пароля адміністратора сайту:
+
+```
+ssh -t root@<адреса> "openssl passwd -apr1 | sed 's/^/admin:/' > /etc/nginx/course-project-db.htpasswd"
+```
 
 ## Публікація на GitHub Pages
 

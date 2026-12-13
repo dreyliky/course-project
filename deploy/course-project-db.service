@@ -1,0 +1,25 @@
+# Перегляд бази в браузері: sqlite-web за адресою /db/ (див. nginx.conf).
+# База відкривається лише для читання: змінювати повідомлення можна тільки
+# через сторінку «Повідомлення» після входу адміністратора.
+[Unit]
+Description=Course project database viewer (sqlite-web, read-only)
+After=network.target course-project.service
+
+[Service]
+Type=simple
+User=app
+Group=app
+# Слухає лише локальний інтерфейс: ззовні доступ тільки через nginx із паролем.
+ExecStart=/opt/sqlite-web/bin/sqlite_web --host 127.0.0.1 --port 8080 --read-only --no-browser --url-prefix /db --rows-per-page 100 /srv/course-project/data/feedback.sqlite
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+ProtectSystem=strict
+# Для читання бази в режимі WAL SQLite потрібен запис у файл -shm поруч із нею.
+ReadWritePaths=/srv/course-project/data
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -50,9 +50,10 @@ cd $APP_DIR
 # Лише залежності для запуску: компілятор, Vite і лінтери серверу не потрібні.
 sudo -u app npm ci --omit=dev --no-audit --no-fund
 install -m 644 deploy/course-project.service /etc/systemd/system/course-project.service
+install -m 644 deploy/course-project-db.service /etc/systemd/system/course-project-db.service
 systemctl daemon-reload
-systemctl enable course-project > /dev/null
-systemctl restart course-project
+systemctl enable course-project course-project-db > /dev/null
+systemctl restart course-project course-project-db
 nginx -t
 systemctl reload nginx
 REMOTE_SCRIPT

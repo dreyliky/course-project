@@ -22,7 +22,8 @@ fi
 
 # Оновлення безпеки ставляться автоматично (unattended-upgrades уже є в образі).
 apt-get update -q
-apt-get install -y -q ca-certificates curl nginx ufw rsync unattended-upgrades
+apt-get install -y -q ca-certificates curl nginx ufw rsync unattended-upgrades \
+    python3-venv sqlite3
 
 # Node.js 24 LTS з репозиторію NodeSource: у ньому є вбудований node:sqlite.
 if ! command -v node > /dev/null; then
@@ -82,4 +83,19 @@ systemctl reload nginx
 HOOK
 chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 
-echo "Сервер готовий. Заповніть /etc/course-project.env і запустіть deploy/deploy.sh."
+# Перегляд бази в браузері (sqlite-web) в окремому віртуальному середовищі
+# Python, щоб не змішувати його пакети із системними. Службу ставить
+# deploy.sh разом з API.
+if [ ! -x /opt/sqlite-web/bin/sqlite_web ]; then
+    python3 -m venv /opt/sqlite-web
+    /opt/sqlite-web/bin/pip install --quiet sqlite-web
+fi
+
+# Пароль до /db/ задається окремо від пароля адміністратора сайту:
+#   openssl passwd -apr1 | sed 's/^/admin:/' > /etc/nginx/course-project-db.htpasswd
+# Поки файл порожній, nginx не пустить на /db/ нікого.
+if [ ! -f /etc/nginx/course-project-db.htpasswd ]; then
+    install -m 640 -g www-data /dev/null /etc/nginx/course-project-db.htpasswd
+fi
+
+echo "Сервер готовий. Заповніть /etc/course-project.env і пароль до /db/, потім запустіть deploy/deploy.sh."
