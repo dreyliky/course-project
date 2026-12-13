@@ -43,6 +43,24 @@ export const STATUS_CARDS: readonly CardContent[] = [
         title: 'Компоненти',
         text: 'Інтерфейс зібрано з компонентів React, а між сторінками перемикає маршрутизатор без перезавантаження.',
         link: { to: '/activity', label: 'Історія змін' }
+    },
+    {
+        id: 'data',
+        title: 'Дані',
+        text: 'REST API на Express зберігає повідомлення в базі SQLite. Схема описана міграціями, запити параметризовані.',
+        link: { to: '/contact', label: 'Надіслати повідомлення' }
+    },
+    {
+        id: 'security',
+        title: 'Безпека',
+        text: 'Керувати повідомленнями може лише адміністратор після входу. Запити обмежені за частотою, сторінки захищає CSP.',
+        link: { to: '/messages', label: 'Сторінка повідомлень' }
+    },
+    {
+        id: 'deploy',
+        title: 'Розгортання',
+        text: 'Клієнт, API і база працюють на власному сервері за HTTPS: nginx віддає сайт і пересилає запити до API.',
+        link: { to: '/about', label: 'Що зроблено' }
     }
 ];
 
@@ -91,6 +109,7 @@ export const TECHNOLOGIES: readonly string[] = [
     'Node.js',
     'Express',
     'SQLite',
+    'nginx',
     'Git та GitHub',
     'GitHub Actions'
 ];
